@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xử lý sổ đo góc bằng</title>
+<meta name="description" content="Công cụ xử lý số liệu sổ đo góc bằng theo phương pháp đo hướng toàn vòng một lần đo: tính 2C, hướng trung bình, hướng quy 0 và các góc bằng tại trạm máy.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Xử lý sổ đo góc bằng — Đo hướng toàn vòng">
+<meta property="og:description" content="Nhập số đọc bàn độ trái (L) và phải (R) để tự động tính 2C, hướng trung bình, hướng quy 0, các góc bằng và chia sẻ số liệu nhanh qua Zalo.">
+<meta name="theme-color" content="#2a3ba0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%232a3ba0'/%3E%3Ccircle cx='32' cy='36' r='16' fill='none' stroke='%23ffffff' stroke-width='4'/%3E%3Cpath d='M32 36L46 16M32 36V14' stroke='%23ffffff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef1f6;--paper:#fbfcfe;--text:#1c2233;--muted:#5a6479;--line:#c9d0de;--grid:#e1e6f0;
+  --ink:#2a3ba0;--ink-soft:#e4e8fb;--ok:#17703f;--ok-bg:#e3f3ea;--bad:#b02a20;--bad-bg:#fbe7e5;
+  --warn:#7a4f00;--warn-bg:#fff5db;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12161f;--paper:#1a2030;--text:#e6e9f2;--muted:#9aa4bb;--line:#33405a;--grid:#232c40;
+    --ink:#9fb0ff;--ink-soft:#242c52;--ok:#7bd6a1;--ok-bg:#16301f;--bad:#ff9d93;--bad-bg:#3a1c1a;
+    --warn:#ffd57a;--warn-bg:#382c12;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12161f;--paper:#1a2030;--text:#e6e9f2;--muted:#9aa4bb;--line:#33405a;--grid:#232c40;
+  --ink:#9fb0ff;--ink-soft:#242c52;--ok:#7bd6a1;--ok-bg:#16301f;--bad:#ff9d93;--bad-bg:#3a1c1a;
+  --warn:#ffd57a;--warn-bg:#382c12;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
+  overflow-x:hidden;
+}
+main{max-width:980px;margin:0 auto;padding:18px 14px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:4px}
+h1{font:700 1.7rem/1.25 Georgia,"Times New Roman",serif;margin:0}
+h2{font:700 1.2rem/1.3 Georgia,"Times New Roman",serif;margin:0 0 12px}
+h3{font-size:1rem;margin:18px 0 8px;color:var(--ink)}
+.sub{color:var(--muted);margin:0 0 16px;max-width:72ch}
+.sheet{
+  background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:22px 22px;
+}
+.sheet>*{position:relative}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;background:var(--paper)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+th{background:var(--ink-soft);font-weight:600;font-size:.9rem}
+td.l{text-align:left}
+.dms{display:flex;align-items:center;justify-content:center;gap:3px;color:var(--muted)}
+.dms input{width:3.4em;text-align:right;padding:5px 6px}
+input,select,textarea{
+  font:inherit;font-size:16px;color:var(--ink);background:var(--paper);
+  border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:40px;
+}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{
+  outline:2px solid var(--ink);outline-offset:1px;
+}
+input.nm{width:5.4em;text-align:center}
+.reaim{font-size:.95rem;color:var(--text)}
+button{
+  font:inherit;font-size:.95rem;cursor:pointer;border-radius:6px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--paper);
+  padding:8px 14px;min-height:40px;touch-action:manipulation;
+}
+button.alt{background:var(--paper);color:var(--ink)}
+button.sm{padding:6px 10px;min-height:36px;font-size:.86rem;white-space:nowrap}
+button.x{padding:4px 10px;min-height:36px;background:var(--paper);color:var(--bad);border-color:var(--line);font-size:.88rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:6px}
+.opts label{display:flex;flex-direction:column;gap:4px;font-size:.92rem;color:var(--muted)}
+.opts input,.opts select{width:100%}
+.note{font-size:.88rem;color:var(--muted);margin:10px 0 0;max-width:80ch}
+.banner{
+  border-radius:6px;padding:10px 12px;margin:0 0 14px;
+  background:var(--ink-soft);color:var(--text);border:1px solid var(--line);font-size:.92rem;
+}
+.msg{border-radius:6px;padding:10px 12px;margin:8px 0}
+.msg.bad{background:var(--bad-bg);color:var(--bad)}
+.angles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:8px 0 4px}
+.angle{border:2px solid var(--ink);border-radius:8px;padding:10px 14px;background:var(--paper)}
+.angle .k{font-size:.88rem;color:var(--muted)}
+.angle .v{font:700 1.45rem/1.3 Georgia,"Times New Roman",serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.chk{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;font-size:.85rem;font-weight:600}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)}
+.tag.na{background:var(--ink-soft);color:var(--muted)}
+.ln{font-variant-numeric:tabular-nums;padding:2px 0;overflow-wrap:anywhere}
+.f{color:var(--muted);font-weight:600;margin:0 0 4px}
+.copybox{
+  margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:6px;
+  background:var(--paper);
+}
+.copybox p{margin:0 0 8px;font-size:.9rem;color:var(--muted)}
+.copybox textarea{width:100%;min-height:110px;resize:vertical;font-size:15px}
+.toast{
+  position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+  transform:translateX(-50%);max-width:92vw;
+  background:var(--text);color:var(--paper);padding:10px 16px;border-radius:8px;
+  font-size:.92rem;box-shadow:0 4px 16px rgba(0,0,0,.22);opacity:0;pointer-events:none;
+  transition:opacity .2s ease;z-index:20;text-align:center;
+}
+.toast.show{opacity:1}
+.toast.warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn)}
+
+/* Mobile card layout for easy input in Zalo / phones */
+@media (max-width:640px){
+  h1{font-size:1.38rem}
+  main{padding:14px 10px 36px}
+  .sheet{padding:12px}
+  table.in-tbl,table.in-tbl tbody,table.in-tbl tr,table.in-tbl td{display:block;width:100%}
+  table.in-tbl{background:transparent}
+  table.in-tbl thead{display:none}
+  table.in-tbl tr{
+    display:grid;grid-template-columns:1fr auto;gap:8px;
+    border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px;
+    background:var(--paper);
+  }
+  table.in-tbl td{border:0;padding:0;white-space:normal}
+  table.in-tbl td.nm-cell{grid-column:1;display:flex;align-items:center;gap:8px;text-align:left}
+  table.in-tbl td.nm-cell::before{content:attr(data-label);font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap}
+  table.in-tbl td.nm-cell.reaim-cell::before{content:none}
+  table.in-tbl td.act-cell{grid-column:2;display:flex;align-items:center;justify-content:flex-end}
+  table.in-tbl td.dms-cell{
+    grid-column:1 / -1;border-top:1px dashed var(--line);padding-top:8px;
+    display:flex;align-items:center;justify-content:space-between;gap:6px;
+  }
+  table.in-tbl td.dms-cell::before{content:attr(data-label);font-size:.84rem;font-weight:600;color:var(--muted);white-space:nowrap}
+  .dms input{width:3.25em;min-height:40px;padding:4px 5px}
+  input.nm{width:5.2em}
+  .bar button{flex:1 1 calc(50% - 4px)}
+}
+@media (max-width:360px){
+  table.in-tbl td.dms-cell{flex-direction:column;align-items:flex-start}
+  .dms{width:100%;justify-content:flex-start}
+  .dms input{width:3.6em}
+}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  main{max-width:none;padding:0}
+  .sheet{background:#fff;background-image:none;border:1px solid #999;break-inside:avoid}
+  .no-print,.bar,.toast,.banner,.copybox{display:none!important}
+  input,select{border:0;background:transparent;color:#000;padding:0;min-height:0;-webkit-appearance:none;appearance:none}
+  .angle{border-color:#000}
+  .angle .v,h3{color:#000}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>Xử lý sổ đo góc bằng</h1>
+    <button type="button" id="theme" class="alt sm no-print" aria-label="Đổi giao diện sáng hoặc tối">Giao diện tối</button>
+  </div>
+  <p class="sub">Đo hướng toàn vòng, một lần đo, có ngắm lại hướng khởi đầu. Nhập số đọc bàn độ trái (L) và phải (R), trang tự động tính 2C, hướng trung bình, hướng quy 0 và các góc bằng tại trạm máy.</p>
+  <div id="banner" class="banner no-print" hidden></div>
+
+  <section class="sheet" aria-labelledby="h-in">
+    <h2 id="h-in">Số liệu đo</h2>
+    <div class="scroll">
+      <table class="in-tbl">
+        <thead>
+          <tr><th>Hướng ngắm</th><th>Số đọc bàn độ trái (L)</th><th>Số đọc bàn độ phải (R)</th><th></th></tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+    <div class="bar no-print">
+      <button type="button" id="add">Thêm hướng ngắm</button>
+      <button type="button" id="demo" class="alt">Nạp số liệu mẫu</button>
+      <button type="button" id="clear" class="alt">Xóa số liệu</button>
+    </div>
+
+    <h3>Tùy chọn tính</h3>
+    <div class="opts">
+      <label>Hướng khởi đầu dùng để quy 0
+        <select id="z0opt">
+          <option value="mean">Trung bình lần ngắm đầu và lần ngắm lại</option>
+          <option value="first">Chỉ lần ngắm đầu</option>
+        </select>
+      </label>
+      <label>Hạn sai biến động 2C (giây, tùy chọn)
+        <input id="tol2c" inputmode="decimal" autocomplete="off" placeholder="Theo tài liệu của môn học">
+      </label>
+      <label>Hạn sai khép về hướng khởi đầu (giây, tùy chọn)
+        <input id="tolclose" inputmode="decimal" autocomplete="off" placeholder="Theo tài liệu của môn học">
+      </label>
+    </div>
+    <p class="note">Hạn sai phụ thuộc cấp chính xác của máy và quy định kỹ thuật áp dụng nên trang không đặt giá trị mặc định. Nếu bỏ trống, trang chỉ tính và hiển thị sai số.</p>
+  </section>
+
+  <section class="sheet" aria-labelledby="h-out">
+    <h2 id="h-out">Kết quả</h2>
+    <div class="bar no-print" style="margin-top:0">
+      <button type="button" id="share">Sao chép link kèm số liệu</button>
+      <button type="button" id="copyres" class="alt">Sao chép kết quả (Zalo)</button>
+      <button type="button" id="exportcsv" class="alt">Xuất CSV (Excel)</button>
+      <button type="button" id="printbtn" class="alt">In / Lưu PDF</button>
+    </div>
+    <div id="copybox" class="copybox no-print" hidden>
+      <p>Trình duyệt không cho sao chép tự động — hãy nhấn giữ vào ô bên dưới rồi chọn <strong>Sao chép</strong>:</p>
+      <textarea id="copyta" readonly></textarea>
+      <div class="bar" style="margin:8px 0 0"><button type="button" id="copyclose" class="alt sm">Đóng</button></div>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+<div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  var Q=1296000,H=648000;
+  var STORE_KEY='so_do_goc_bang_v1';
+  var THEME_KEY='so_do_goc_bang_theme';
+  var $=function(id){return document.getElementById(id)};
+  var mod=function(x,m){return((x%m)+m)%m};
+  var wrap=function(x){return mod(x+H,Q)-H};
+  var esc=function(s){
+    return String(s).replace(/[&<>"']/g,function(c){
+      return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  };
+
+  var DEF=[
+    {name:'1',L:['0','5','0'],R:['180','5','0']},
+    {name:'2',L:['18','7','0'],R:['198','7','0']},
+    {name:'3',L:['47','27','0'],R:['227','27','0']},
+    {L:['0','4','54'],R:['180','5','0']}
+  ];
+  var rows=clone(DEF);
+  var lastState=null;
+  var toastTimer=null;
+  var fromSharedHash=false;
+
+  function clone(o){return JSON.parse(JSON.stringify(o))}
+  function fs(s){var r=Math.round(s*10)/10;return(Number.isInteger(r)?String(r):r.toFixed(1)).replace('.',',')}
+  function dms(t,isReading){
+    var r=Math.round(Math.abs(t)*10)/10,neg=t<0&&r>0;
+    var d=Math.floor(r/3600),rem=r-d*3600,m=Math.floor(rem/60),s=Math.round((rem-m*60)*10)/10;
+    if(s>=60){s-=60;m++}
+    if(m>=60){m-=60;d++}
+    if(isReading&&!neg&&d>=360)d%=360;
+    return(neg?'−':'')+d+'°'+(m<10?'0':'')+m+'′'+(s<10?'0':'')+fs(s)+'″';
+  }
+  function sec(t){var r=Math.round(t*10)/10;return(r>0?'+':r<0?'−':'')+fs(Math.abs(r))+'″'}
+
+  function toast(msg,isWarn){
+    var el=$('toast');
+    el.textContent=msg;
+    el.className='toast no-print show'+(isWarn?' warn':'');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){el.className='toast no-print'},isWarn?4200:2600);
+  }
+
+  function storageGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function storageSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function storageDel(k){try{localStorage.removeItem(k)}catch(e){}}
+
+  function toB64(str){
+    var bin='';
+    if(typeof TextEncoder!=='undefined'){
+      var bytes=new TextEncoder().encode(str);
+      for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+    }else{
+      bin=unescape(encodeURIComponent(str));
+    }
+    return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function fromB64(b64){
+    var s=b64.replace(/-/g,'+').replace(/_/g,'/');
+    while(s.length%4)s+='=';
+    var bin=atob(s);
+    if(typeof TextDecoder!=='undefined'){
+      var bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+    return decodeURIComponent(escape(bin));
+  }
+
+  function serializeState(){
+    var last=rows.length-1;
+    return{
+      r:rows.map(function(x,i){
+        return i===last
+          ?[x.L[0],x.L[1],x.L[2],x.R[0],x.R[1],x.R[2]]
+          :[x.name||'',x.L[0],x.L[1],x.L[2],x.R[0],x.R[1],x.R[2]];
+      }),
+      z:$('z0opt').value==='mean'?1:0,
+      t1:$('tol2c').value.trim(),
+      t2:$('tolclose').value.trim()
+    };
+  }
+  function applyState(obj){
+    if(!obj||!Array.isArray(obj.r)||obj.r.length<3||obj.r.length>100)return false;
+    var last=obj.r.length-1,parsed=[];
+    for(var i=0;i<obj.r.length;i++){
+      var a=obj.r[i];
+      if(!Array.isArray(a))return false;
+      if(i===last){
+        if(a.length!==6)return false;
+        parsed.push({L:[String(a[0]),String(a[1]),String(a[2])],R:[String(a[3]),String(a[4]),String(a[5])]});
+      }else{
+        if(a.length!==7)return false;
+        parsed.push({name:String(a[0]),L:[String(a[1]),String(a[2]),String(a[3])],R:[String(a[4]),String(a[5]),String(a[6])]});
+      }
+    }
+    rows=parsed;
+    $('z0opt').value=(obj.z===0)?'first':'mean';
+    $('tol2c').value=typeof obj.t1==='string'?obj.t1:'';
+    $('tolclose').value=typeof obj.t2==='string'?obj.t2:'';
+    return true;
+  }
+
+  function saveDraft(){
+    if(fromSharedHash)return;
+    storageSet(STORE_KEY,JSON.stringify(serializeState()));
+  }
+
+  function loadInitial(){
+    var h=location.hash||'';
+    if(h.indexOf('#d=')===0){
+      try{
+        var obj=JSON.parse(fromB64(h.slice(3)));
+        if(applyState(obj)){
+          fromSharedHash=true;
+          var b=$('banner');
+          b.textContent='Đang mở số liệu từ đường link được chia sẻ. Chỉnh sửa bất kỳ ô nào để lưu thành bản nháp riêng trên máy của bạn.';
+          b.hidden=false;
+          return;
+        }
+      }catch(e){}
+    }
+    var saved=storageGet(STORE_KEY);
+    if(saved){
+      try{
+        if(applyState(JSON.parse(saved)))return;
+      }catch(e){}
+    }
+    rows=clone(DEF);
+  }
+
+  function getThemeEffective(){
+    var t=document.documentElement.getAttribute('data-theme');
+    if(t==='light'||t==='dark')return t;
+    return(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
+  }
+  function syncThemeBtn(){
+    var eff=getThemeEffective();
+    $('theme').textContent=(eff==='dark')?'Giao diện sáng':'Giao diện tối';
+  }
+  function initTheme(){
+    var saved=storageGet(THEME_KEY);
+    if(saved==='light'||saved==='dark'){
+      document.documentElement.setAttribute('data-theme',saved);
+    }
+    syncThemeBtn();
+    if(window.matchMedia){
+      var mq=window.matchMedia('(prefers-color-scheme: dark)');
+      if(mq.addEventListener)mq.addEventListener('change',syncThemeBtn);
+    }
+  }
+
+  function render(){
+    var last=rows.length-1,h='';
+    rows.forEach(function(r,i){
+      var isLast=(i===last);
+      var nm=isLast
+        ?'<span class="reaim">Ngắm lại hướng <strong id="reaim-name">'+esc(rows[0].name||'1')+'</strong></span>'
+        :'<input class="nm" autocomplete="off" spellcheck="false" data-name="'+i+'" value="'+esc(r.name||'')+'" aria-label="Tên hướng ngắm hàng '+(i+1)+'">';
+      var del=(i>0&&i<last&&rows.length>3)
+        ?'<button type="button" class="x" data-del="'+i+'" aria-label="Xóa hướng '+esc(r.name||i+1)+'">Xóa</button>'
+        :'';
+      h+='<tr>'
+        +'<td class="l nm-cell'+(isLast?' reaim-cell':'')+'" data-label="Hướng">'+nm+'</td>'
+        +'<td class="dms-cell" data-label="Trái (L)">'+cell(i,'L')+'</td>'
+        +'<td class="dms-cell" data-label="Phải (R)">'+cell(i,'R')+'</td>'
+        +'<td class="act-cell">'+del+'</td>'
+        +'</tr>';
+    });
+    $('body').innerHTML=h;
+  }
+  function cell(i,k){
+    var u=['°','′','″'],n=['độ','phút','giây'],modes=['numeric','numeric','decimal'];
+    return'<div class="dms">'+[0,1,2].map(function(p){
+      return'<input inputmode="'+modes[p]+'" autocomplete="off" spellcheck="false" data-i="'+i+'" data-k="'+k+'" data-p="'+p+'" value="'+esc(rows[i][k][p])+'" aria-label="'+(k==='L'?'Trái':'Phải')+' '+n[p]+' hàng '+(i+1)+'"><span>'+u[p]+'</span>';
+    }).join('')+'</div>';
+  }
+  function sync(){
+    document.querySelectorAll('#body input').forEach(function(el){
+      if(el.dataset.name!==undefined){rows[+el.dataset.name].name=el.value}
+      else{rows[+el.dataset.i][el.dataset.k][+el.dataset.p]=el.value}
+    });
+    var rn=$('reaim-name');
+    if(rn)rn.textContent=rows[0].name||'1';
+  }
+  function num(v){
+    var s=String(v).trim().replace(',','.');
+    if(s==='')return 0;
+    var x=Number(s);
+    return isFinite(x)?x:NaN;
+  }
+  function tol(id){
+    var s=$(id).value.trim().replace(',','.');
+    if(s==='')return{val:null,bad:false};
+    var x=Number(s);
+    if(!isFinite(x))return{val:null,bad:true};
+    return{val:Math.abs(x),bad:false};
+  }
+  function verdictHtml(val,t){
+    if(t.bad)return'<span class="tag bad">hạn sai không hợp lệ</span>';
+    if(t.val===null)return'<span class="tag na">chưa nhập hạn sai</span>';
+    return Math.abs(val)<=t.val+1e-9
+      ?'<span class="tag ok">đạt (hạn sai '+fs(t.val)+'″)</span>'
+      :'<span class="tag bad">vượt hạn sai ('+fs(t.val)+'″)</span>';
+  }
+  function verdictPlain(val,t){
+    if(t.bad)return'hạn sai không hợp lệ';
+    if(t.val===null)return'chưa nhập hạn sai';
+    return Math.abs(val)<=t.val+1e-9
+      ?'đạt (hạn sai '+fs(t.val)+'″)'
+      :'vượt hạn sai ('+fs(t.val)+'″)';
+  }
+
+  function calc(){
+    var out=$('result'),bad=[],L=[],R=[],n=rows.length-1;
+    rows.forEach(function(r,i){
+      ['L','R'].forEach(function(k){
+        var v=r[k],lab=(k==='L'?'bàn độ trái':'bàn độ phải')+', hàng '+(i+1);
+        if(String(v[0]).trim()===''){bad.push('Chưa nhập số độ ('+lab+').');return}
+        var x=v.map(function(a){return num(a)});
+        if(x.some(isNaN)){bad.push('Giá trị không phải số hợp lệ ('+lab+').');return}
+        if(x[0]<0||x[0]>=360||x[1]<0||x[1]>=60||x[2]<0||x[2]>=60){
+          bad.push('Giá trị ngoài miền cho phép: độ từ 0 đến dưới 360, phút và giây từ 0 đến dưới 60 ('+lab+').');return;
+        }
+        (k==='L'?L:R)[i]=x[0]*3600+x[1]*60+x[2];
+      });
+    });
+    if(bad.length){
+      lastState=null;
+      out.innerHTML=bad.map(function(b){return'<div class="msg bad">'+esc(b)+'</div>'}).join('');
+      return;
+    }
+
+    var Rp=R.map(function(x){return x<H?x+H:x-H});
+    var c=L.map(function(x,i){return wrap(x-Rp[i])});
+    var m=L.map(function(x,i){return mod(Rp[i]+c[i]/2,Q)});
+    var useMean=$('z0opt').value==='mean';
+    var Z0=mod(useMean?m[0]+wrap(m[n]-m[0])/2:m[0],Q);
+    var red=m.map(function(x,i){return i===0?0:mod(x-Z0,Q)});
+    var ang=[];
+    for(var i=0;i<n-1;i++)ang.push(mod(red[i+1]-red[i],Q));
+
+    var rawNames=rows.map(function(r,i){return r.name||String(i+1)});
+    var nm=function(i){return esc(rawNames[i])};
+    var lab=function(i){return i===n?nm(0)+' (ngắm lại)':nm(i)};
+    var rawLab=function(i){return i===n?rawNames[0]+' (ngắm lại)':rawNames[i]};
+    var cMax=Math.max.apply(null,c),cMin=Math.min.apply(null,c),dev=cMax-cMin;
+    var close=wrap(m[n]-m[0]);
+    var t2c=tol('tol2c'),tClose=tol('tolclose');
+
+    lastState={
+      L:L,R:R,Rp:Rp,c:c,m:m,Z0:Z0,red:red,ang:ang,n:n,useMean:useMean,
+      names:rawNames,rawLab:rawLab,dev:dev,close:close,t2c:t2c,tClose:tClose
+    };
+
+    var h='<h3>Góc bằng tại trạm máy</h3><div class="angles">';
+    ang.forEach(function(a,i){
+      h+='<div class="angle"><div class="k">Góc '+(i+1)+' (hướng '+nm(i)+' → hướng '+nm(i+1)+')</div><div class="v">'+dms(a,true)+'</div></div>';
+    });
+    h+='</div>';
+
+    h+='<h3>Bảng tính</h3><div class="scroll"><table><thead><tr><th>Hướng</th><th>L</th><th>R ± 180°</th><th>2C</th><th>Hướng trung bình</th><th>Hướng quy 0</th></tr></thead><tbody>';
+    rows.forEach(function(r,i){
+      h+='<tr><td class="l">'+lab(i)+'</td><td>'+dms(L[i],true)+'</td><td>'+dms(Rp[i],true)+'</td><td>'+sec(c[i])+'</td><td>'+dms(m[i],true)+'</td><td>'+(i===n?'—':dms(red[i],true))+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+
+    h+='<h3>Kiểm tra chất lượng đo</h3>';
+    h+='<div class="chk"><span>Biến động 2C = lớn nhất − nhỏ nhất = '+sec(cMax)+' − ('+sec(cMin)+') = <b>'+fs(dev)+'″</b></span>'+verdictHtml(dev,t2c)+'</div>';
+    h+='<div class="chk"><span>Sai số khép về hướng khởi đầu = '+dms(m[n],true)+' − '+dms(m[0],true)+' = <b>'+sec(close)+'</b></span>'+verdictHtml(close,tClose)+'</div>';
+
+    h+='<h3>Trình bày phép tính</h3>';
+    h+='<p class="f">Bước 1. Sai số 2C = L − (R ± 180°)</p>';
+    rows.forEach(function(r,i){h+='<div class="ln">Hướng '+lab(i)+': '+dms(L[i],true)+' − '+dms(Rp[i],true)+' = '+sec(c[i])+'</div>'});
+    h+='<p class="f" style="margin-top:12px">Bước 2. Hướng trung bình một lần đo = [L + (R ± 180°)] / 2</p>';
+    rows.forEach(function(r,i){h+='<div class="ln">Hướng '+lab(i)+': ('+dms(L[i],true)+' + '+dms(Rp[i],true)+') / 2 = '+dms(m[i],true)+'</div>'});
+    h+='<p class="f" style="margin-top:12px">Bước 3. Hướng khởi đầu dùng để quy 0 (Z₀)</p>';
+    h+='<div class="ln">'+(useMean?'Z₀ = ('+dms(m[0],true)+' + '+dms(m[n],true)+') / 2 = '+dms(Z0,true):'Z₀ = '+dms(m[0],true))+'</div>';
+    h+='<p class="f" style="margin-top:12px">Bước 4. Hướng quy 0 = hướng trung bình − Z₀ (hướng khởi đầu được gán 0°00′00″)</p>';
+    h+='<div class="ln">Hướng '+nm(0)+' (khởi đầu): gán 0°00′00″</div>';
+    for(var j=1;j<n;j++)h+='<div class="ln">Hướng '+nm(j)+': '+dms(m[j],true)+' − '+dms(Z0,true)+' = '+dms(red[j],true)+'</div>';
+    h+='<p class="f" style="margin-top:12px">Bước 5. Góc bằng = hướng quy 0 bên phải − hướng quy 0 bên trái</p>';
+    ang.forEach(function(a,i){h+='<div class="ln">Góc '+(i+1)+' = '+dms(red[i+1],true)+' − '+dms(red[i],true)+' = '+dms(a,true)+'</div>'});
+    out.innerHTML=h;
+  }
+
+  function execCopy(text){
+    try{
+      var ta=document.createElement('textarea');
+      ta.value=text;ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;font-size:16px';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      try{ta.setSelectionRange(0,text.length)}catch(e){}
+      var ok=document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    }catch(e){return false}
+  }
+  function copyText(text,label,warnMsg){
+    function done(){
+      $('copybox').hidden=true;
+      toast(warnMsg||('Đã sao chép '+label+'.'),!!warnMsg);
+    }
+    function fallbackBox(){
+      var box=$('copybox'),ta=$('copyta');
+      ta.value=text;box.hidden=false;
+      ta.focus();ta.select();
+      try{ta.setSelectionRange(0,text.length)}catch(e){}
+      toast(warnMsg||'Nhấn giữ ô bên dưới để sao chép '+label+'.',true);
+    }
+    if(navigator.clipboard&&window.isSecureContext){
+      navigator.clipboard.writeText(text).then(done).catch(function(){
+        if(execCopy(text))done();else fallbackBox();
+      });
+    }else{
+      if(execCopy(text))done();else fallbackBox();
+    }
+  }
+
+  function buildCopyText(st){
+    var lines=['KẾT QUẢ XỬ LÝ SỔ ĐO GÓC BẰNG','(Đo hướng toàn vòng, một lần đo)',''];
+    lines.push('1. Góc bằng tại trạm máy:');
+    st.ang.forEach(function(a,i){
+      lines.push('- Góc '+(i+1)+' ('+st.names[i]+' → '+st.names[i+1]+'): '+dms(a,true));
+    });
+    lines.push('');
+    lines.push('2. Kiểm tra chất lượng đo:');
+    lines.push('- Biến động 2C: '+fs(st.dev)+'″ ('+verdictPlain(st.dev,st.t2c)+')');
+    lines.push('- Sai số khép hướng khởi đầu: '+sec(st.close)+' ('+verdictPlain(st.close,st.tClose)+')');
+    lines.push('');
+    lines.push('3. Tổng hợp hướng đo:');
+    for(var i=0;i<=st.n;i++){
+      lines.push('- '+st.rawLab(i)+': TB '+dms(st.m[i],true)+' | 2C '+sec(st.c[i])+(i===st.n?'':' | Quy 0: '+dms(st.red[i],true)));
+    }
+    return lines.join('\n');
+  }
+
+  function csvEsc(v){return'"'+String(v==null?'':v).replace(/"/g,'""')+'"'}
+  function numPlain(x){var r=Math.round(x*10)/10;return Number.isInteger(r)?String(r):r.toFixed(1)}
+  function exportCsv(st){
+    var lines=[];
+    lines.push(['Hướng ngắm','L','R','R ± 180°','2C (giây)','Hướng trung bình','Hướng quy 0'].map(csvEsc).join(','));
+    for(var i=0;i<=st.n;i++){
+      lines.push([
+        csvEsc(st.rawLab(i)),
+        csvEsc(dms(st.L[i],true)),
+        csvEsc(dms(st.R[i],true)),
+        csvEsc(dms(st.Rp[i],true)),
+        numPlain(st.c[i]),
+        csvEsc(dms(st.m[i],true)),
+        csvEsc(i===st.n?'':dms(st.red[i],true))
+      ].join(','));
+    }
+    lines.push('');
+    lines.push([csvEsc('Biến động 2C (giây)'),numPlain(st.dev),csvEsc(verdictPlain(st.dev,st.t2c))].join(','));
+    lines.push([csvEsc('Sai số khép hướng khởi đầu (giây)'),numPlain(st.close),csvEsc(verdictPlain(st.close,st.tClose))].join(','));
+    lines.push('');
+    lines.push([csvEsc('Góc bằng'),csvEsc('Hướng'),csvEsc('Giá trị')].join(','));
+    st.ang.forEach(function(a,i){
+      lines.push([csvEsc('Góc '+(i+1)),csvEsc(st.names[i]+' → '+st.names[i+1]),csvEsc(dms(a,true))].join(','));
+    });
+
+    var blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download='so_do_goc_bang.csv';
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url)},1000);
+    toast('Đã tạo file so_do_goc_bang.csv. Nếu Zalo chặn tải, hãy chọn "Mở bằng trình duyệt".',true);
+  }
+
+  function onUserEdit(){
+    if(fromSharedHash){
+      fromSharedHash=false;
+      $('banner').hidden=true;
+    }
+    saveDraft();
+  }
+
+  $('body').addEventListener('input',function(){sync();onUserEdit();calc()});
+  $('body').addEventListener('click',function(e){
+    var b=e.target.closest('[data-del]');if(!b)return;
+    sync();rows.splice(+b.dataset.del,1);render();onUserEdit();calc();
+  });
+  $('add').addEventListener('click',function(){
+    sync();rows.splice(rows.length-1,0,{name:String(rows.length),L:['','0','0'],R:['','0','0']});
+    render();onUserEdit();calc();
+  });
+  $('demo').addEventListener('click',function(){
+    rows=clone(DEF);render();onUserEdit();calc();toast('Đã nạp số liệu mẫu.');
+  });
+  $('clear').addEventListener('click',function(){
+    rows=[{name:'1',L:['','',''],R:['','','']},{name:'2',L:['','',''],R:['','','']},{L:['','',''],R:['','','']}];
+    $('tol2c').value='';$('tolclose').value='';
+    render();onUserEdit();storageDel(STORE_KEY);calc();toast('Đã xóa số liệu.');
+  });
+  ['z0opt','tol2c','tolclose'].forEach(function(id){
+    $(id).addEventListener('input',function(){sync();onUserEdit();calc()});
+    $(id).addEventListener('change',function(){sync();onUserEdit();calc()});
+  });
+
+  $('share').addEventListener('click',function(){
+    sync();
+    var encoded=toB64(JSON.stringify(serializeState()));
+    var base=location.href.split('#')[0];
+    var url=base+'#d='+encoded;
+    var warn=(location.protocol==='file:')
+      ?'Đã copy, nhưng đây là link file trên máy (người khác không mở được). Hãy đưa index.html lên web trước rồi mới gửi qua Zalo.'
+      :null;
+    copyText(url,'link kèm số liệu',warn);
+  });
+  $('copyres').addEventListener('click',function(){
+    if(!lastState){toast('Vui lòng nhập đầy đủ số liệu hợp lệ trước.',true);return}
+    copyText(buildCopyText(lastState),'kết quả');
+  });
+  $('exportcsv').addEventListener('click',function(){
+    if(!lastState){toast('Vui lòng nhập đầy đủ số liệu hợp lệ trước.',true);return}
+    exportCsv(lastState);
+  });
+  $('printbtn').addEventListener('click',function(){window.print()});
+  $('copyclose').addEventListener('click',function(){$('copybox').hidden=true});
+  $('theme').addEventListener('click',function(){
+    var next=getThemeEffective()==='dark'?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next);
+    storageSet(THEME_KEY,next);
+    syncThemeBtn();
+  });
+
+  initTheme();
+  loadInitial();
+  render();
+  calc();
+})();
+</script>
+</body>
+</html>
